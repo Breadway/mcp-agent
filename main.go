@@ -27,8 +27,10 @@ func main() {
 		mcp.WithDescription("Run a shell command on this host"),
 		mcp.WithString("cmd", mcp.Required(), mcp.Description("Shell command to execute")),
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		args := req.Params.Arguments.(map[string]any)
-		cmd := args["cmd"].(string)
+		cmd, err := req.RequireString("cmd")
+		if err != nil {
+			return mcp.NewToolResultErrorFromErr("bad arguments", err), nil // note: nil for the 2nd return
+		}
 		out, err := exec.CommandContext(ctx, "bash", "-c", cmd).CombinedOutput()
 		if err != nil {
 			return mcp.NewToolResultText(fmt.Sprintf("error: %v\n%s", err, out)), nil
@@ -40,8 +42,10 @@ func main() {
 		mcp.WithDescription("Read a file on this host"),
 		mcp.WithString("path", mcp.Required(), mcp.Description("Absolute file path")),
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		args := req.Params.Arguments.(map[string]any)
-		path := args["path"].(string)
+		path, err := req.RequireString("path")
+		if err != nil {
+			return mcp.NewToolResultErrorFromErr("bad arguments", err), nil // note: nil for the 2nd return
+		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return mcp.NewToolResultText(fmt.Sprintf("error: %v", err)), nil
@@ -54,9 +58,14 @@ func main() {
 		mcp.WithString("path", mcp.Required(), mcp.Description("Absolute file path")),
 		mcp.WithString("content", mcp.Required(), mcp.Description("File content")),
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-		args := req.Params.Arguments.(map[string]any)
-		path := args["path"].(string)
-		content := args["content"].(string)
+		path, err := req.RequireString("path")
+		if err != nil {
+			return mcp.NewToolResultErrorFromErr("bad arguments", err), nil // note: nil for the 2nd return
+		}
+		content, err := req.RequireString("content")
+		if err != nil {
+			return mcp.NewToolResultErrorFromErr("bad arguments", err), nil // note: nil for the 2nd return
+		}
 		if err := os.WriteFile(path, []byte(content), 0644); err != nil {
 			return mcp.NewToolResultText(fmt.Sprintf("error: %v", err)), nil
 		}
